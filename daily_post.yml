@@ -1,0 +1,38 @@
+name: 🤖 Daily WordPress AI Blog Post
+
+on:
+  schedule:
+    - cron: '0 8 * * *'   # Runs every day at 8:00 AM UTC
+  workflow_dispatch:       # Allows manual trigger from GitHub UI
+
+jobs:
+  post-blog:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: ✅ Checkout repository
+        uses: actions/checkout@v3
+
+      - name: 🐍 Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: 📦 Install dependencies
+        run: pip install requests
+
+      - name: 🦙 Install and start Ollama
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          ollama serve &
+          sleep 5
+          ollama pull llama3
+
+      - name: 🤖 Run AI Blog Agent
+        env:
+          WP_URL:          ${{ secrets.WP_URL }}
+          WP_USERNAME:     ${{ secrets.WP_USERNAME }}
+          WP_APP_PASSWORD: ${{ secrets.WP_APP_PASSWORD }}
+          UNSPLASH_KEY:    ${{ secrets.UNSPLASH_KEY }}
+          PEXELS_KEY:      ${{ secrets.PEXELS_KEY }}
+        run: python wordpress_ai_agent.py --once
